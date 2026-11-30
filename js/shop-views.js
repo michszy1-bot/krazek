@@ -95,10 +95,10 @@ function preview(item) {
       if (item.id === 'spark-on') return h('span.shop-preview', h('span.preview-burst', particles('spark', 12, 20)));
       return h('span.shop-preview.shop-preview-text', L("Brak", "None"));
     default:
-      {
-        const [looks, model] = barbell((slot) => (item.slot === slot ? item : wornItem(state.shop, slot)));
-        return h(`span.shop-preview.shop-preview-3d.${looks}`, model);
-      }
+      // Na liście lekki, płaski podgląd: kilkanaście sztang 3D naraz zacinało iPhone'a. 3D zostaje w przymierzalni.
+      return h(`span.shop-preview.${['bar', 'plates', 'clamp'].map((slot) => `look-${(item.slot === slot ? item : wornItem(state.shop, slot)).id}`).join('.')}`,
+        h('span.mini-bar'),
+        h('span.mini-load', ['red', 'blue', 'yellow', 'green'].map((tier) => h(`i.tier-${tier}`)), h('b')));
   }
 }
 

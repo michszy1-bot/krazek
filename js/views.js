@@ -39,8 +39,8 @@ const DISC_STEP = 1.5;
  * Bryła w 3D: stos okrągłych warstw ustawionych w poprzek gryfu. Skrajne warstwy to tarcze z piastą,
  * środkowe tworzą rant. Tak samo zbudowane są krążki, zaciski i kołnierze.
  */
-function discs(width, diameter) {
-  const count = Math.max(2, Math.round(width / DISC_STEP) + 1);
+function discs(width, diameter, step = DISC_STEP) {
+  const count = Math.max(2, Math.round(width / step) + 1);
   return Array.from({ length: count }, (_, i) => {
     const x = (width * i) / (count - 1);
     const face = i === 0 || i === count - 1;
@@ -55,14 +55,14 @@ const emptyPlate = (width, extra = '') => h(`span.bar-plate.bar-plate-empty${ext
 /** Rodzaj założonych krążków, np. 'gold'. Skórka siedzi na samym krążku, żeby podgląd w sklepie mógł pokazać inną. */
 const wornPlateSkin = () => wornItem(state.shop, 'plates').id.slice('plates-'.length);
 
-function barSide(side, { plates, empty }, { met, arrival, hadSlot }, { skin = wornPlateSkin(), labels = true } = {}) {
+function barSide(side, { plates, empty }, { met, arrival, hadSlot }, { skin = wornPlateSkin(), labels = true, step = DISC_STEP } = {}) {
   const width = plateWidth(plates.length + empty);
   const font = labels ? plateFont(width) : 0;
   const plate = (sets, extra = '', style = '') => {
     const height = plateHeight(sets);
     return h(`span.bar-plate.tier-${plateTier(sets)}.skin-${skin}${extra}`,
       { style: `width:${width}px;height:${height}px;font-size:${font}px;--radius-3d:${height / 2}px;${style}` },
-      discs(width, height),
+      discs(width, height, step),
       font > 0 && h('span.plate-label', String(sets)));
   };
   return h(`span.bar-side.bar-side-${side}`,
@@ -100,7 +100,7 @@ const MODEL_LOAD = { plates: [22, 17, 12, 6], empty: 0 };
 /** Sztanga do podglądu w sklepie: cztery krążki w kolorach z zawodów, z zaciskami, bez liczb. skin: np. 'gold'. */
 export function barbellModel(skin) {
   return h('span.bar-view', { 'aria-hidden': 'true' },
-    barScene(MODEL_LOAD, { met: true, arrival: null, hadSlot: false }, { skin, labels: false }));
+    barScene(MODEL_LOAD, { met: true, arrival: null, hadSlot: false }, { skin, labels: false, step: 2.5 }));
 }
 
 /** Tekst podmieniany w chwili uderzenia krążka. */

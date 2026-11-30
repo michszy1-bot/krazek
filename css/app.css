@@ -1520,3 +1520,6 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .stage-mini3d { position: relative; width: 150px; height: 100px; }
 .stage-mini3d .bar-view { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.42); }
 .stage-bar3d .stage-inscription { z-index: 2; }
+.mini-load i:nth-child(4) { height: 18px; }
+/* Na liście w sklepie ramki stoją w miejscu, żeby nie obciążać telefonu; ruszają się w przymierzalni i w profilu. */
+.shop-preview .flame, .shop-preview .glint { animation: none; }
