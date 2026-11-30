@@ -1320,7 +1320,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 
 /*
   Sztanga w 3D, widziana z góry i trochę z lewej. Cała scena jest obrócona w przestrzeni,
-  a krążki, zaciski i kołnierze to stosy okrągłych warstw (.disc), więc mają grubość, rant i tarczę.
+  a krążki, zaciski i kołnierze to stosy okrągłych warstw (.bar-disc), więc mają grubość, rant i tarczę.
   Liczba treningów leży płasko nad sceną, żeby dało się ją wygodnie przeczytać.
 */
 :root {
@@ -1393,17 +1393,17 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .bar-middle::after { background: repeating-linear-gradient(90deg, rgb(255 255 255 / 18%) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgb(0 0 0 / 30%), rgb(255 255 255 / 40%) 55%, rgb(255 255 255 / 0)), var(--steel-bar); }
 
 /* Warstwy brył. Rant świeci u góry, bo światło pada z góry, a tarcza ma piastę i wypukły pierścień. */
-.disc { position: absolute; top: 0; border-radius: 50%; transform: rotateY(90deg); }
+.bar-disc { position: absolute; top: 0; border-radius: 50%; transform: rotateY(90deg); }
 .bar-plate { --p-edge: var(--tier); --p-face: var(--tier); --p-ring: color-mix(in srgb, var(--tier) 60%, #fff); }
-.loaded-bar .bar-plate:not(.bar-plate-empty) { background: none; box-shadow: none; filter: none; border-radius: 0; text-shadow: none; }
-.bar-plate .disc {
+.bar-scene .bar-plate:not(.bar-plate-empty) { background: none; box-shadow: none; filter: none; border-radius: 0; text-shadow: none; }
+.bar-plate .bar-disc {
   border: 3px solid var(--p-edge);
   border-top-color: color-mix(in srgb, var(--p-edge) 72%, #fff);
   border-bottom-color: color-mix(in srgb, var(--p-edge) 55%, #000);
   background: color-mix(in srgb, var(--p-edge) 80%, #000);
 }
-.bar-plate .disc-face { border: 0; }
-.bar-plate .disc-face {
+.bar-plate .bar-disc-face { border: 0; }
+.bar-plate .bar-disc-face {
   background:
     linear-gradient(170deg, rgb(255 255 255 / 28%), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 30%)),
     radial-gradient(circle closest-side, #d5dbe2 0 9%, #6b737d 9% 13%, #23272c 13% 17%, color-mix(in srgb, var(--p-face) 70%, #000) 17% 24%, var(--p-face) 24% 60%, var(--p-ring) 60% 65%, var(--p-face) 65% 84%, color-mix(in srgb, var(--p-face) 60%, #fff) 84% 88%, color-mix(in srgb, var(--p-face) 70%, #000) 88% 100%);
@@ -1419,25 +1419,25 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 }
 .bar-plate.tier-yellow .plate-label { color: var(--skin-ink, #2a2206); text-shadow: 0 1px 0 rgb(255 255 255 / 40%); }
 .bar-plate-empty { border: 0; background: none; box-shadow: none; }
-.bar-plate .disc.disc-ghost { border: 2px dashed #6a7480; background: rgb(255 255 255 / 3%); }
+.bar-plate .bar-disc.bar-disc-ghost { border: 2px dashed #6a7480; background: rgb(255 255 255 / 3%); }
 
-.loaded-bar .bar-clamp, .loaded-bar .bar-collar { width: 10px; height: 44px; background: none; box-shadow: none; border-radius: 0; }
-.loaded-bar .bar-clamp { width: 8px; height: 34px; }
-.bar-collar .disc { background: var(--metal-shine), var(--steel-bar); }
-.bar-collar .disc-face { background: radial-gradient(circle closest-side, #15181b 0 34%, rgb(255 255 255 / 30%) 34% 40%, transparent 40%), var(--metal-shine), var(--steel-bar); }
-.bar-clamp .disc { background: var(--metal-shine), var(--clamp, var(--steel-bar)); }
-.bar-clamp .disc-face { background: radial-gradient(circle closest-side, #15181b 0 44%, rgb(255 255 255 / 30%) 44% 50%, transparent 50%), var(--metal-shine), var(--clamp, var(--steel-bar)); }
+.bar-scene .bar-clamp, .bar-scene .bar-collar { width: 10px; height: 44px; background: none; box-shadow: none; border-radius: 0; }
+.bar-scene .bar-clamp { width: 8px; height: 34px; }
+.bar-collar .bar-disc { background: var(--metal-shine), var(--steel-bar); }
+.bar-collar .bar-disc-face { background: radial-gradient(circle closest-side, #15181b 0 34%, rgb(255 255 255 / 30%) 34% 40%, transparent 40%), var(--metal-shine), var(--steel-bar); }
+.bar-clamp .bar-disc { background: var(--metal-shine), var(--clamp, var(--steel-bar)); }
+.bar-clamp .bar-disc-face { background: radial-gradient(circle closest-side, #15181b 0 44%, rgb(255 255 255 / 30%) 44% 50%, transparent 50%), var(--metal-shine), var(--clamp, var(--steel-bar)); }
 
 /* Skórki krążków ze sklepu w 3D */
-.look-plates-gold .bar-plate { --p-edge: #d6a51e; --p-face: #e8b62a; --p-ring: #fff0a8; }
-.look-plates-iron .bar-plate { --p-edge: #3a3d42; --p-face: #45484d; --p-ring: #6c7076; }
-.look-plates-stripe .bar-plate { --p-edge: #1b1d21; --p-face: #1b1d21; --p-ring: var(--tier); }
-.look-plates-stripe .bar-plate .disc:not(.disc-face) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier) 85%, transparent); }
-.look-plates-neon .bar-plate { --p-edge: #0d0f12; --p-face: #0d0f12; --p-ring: var(--tier); }
-.look-plates-neon .bar-plate .disc { box-shadow: inset 0 0 0 1.5px var(--tier); }
-.look-plates-neon .bar-plate .disc-face { box-shadow: inset 0 0 0 2px var(--tier), 0 0 14px var(--tier); }
-.look-plates-neon .bar-plate .plate-label { color: var(--tier); text-shadow: 0 0 8px var(--tier); }
-.look-plates-iron .bar-plate .plate-label, .look-plates-stripe .bar-plate .plate-label { color: #f1f3f5; text-shadow: 0 1px 1px rgb(0 0 0 / 70%); }
+.bar-plate.skin-gold { --p-edge: #d6a51e; --p-face: #e8b62a; --p-ring: #fff0a8; }
+.bar-plate.skin-iron { --p-edge: #3a3d42; --p-face: #45484d; --p-ring: #6c7076; }
+.bar-plate.skin-stripe { --p-edge: #1b1d21; --p-face: #1b1d21; --p-ring: var(--tier); }
+.bar-plate.skin-stripe .bar-disc:not(.bar-disc-face) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier) 85%, transparent); }
+.bar-plate.skin-neon { --p-edge: #0d0f12; --p-face: #0d0f12; --p-ring: var(--tier); }
+.bar-plate.skin-neon .bar-disc { box-shadow: inset 0 0 0 1.5px var(--tier); }
+.bar-plate.skin-neon .bar-disc-face { box-shadow: inset 0 0 0 2px var(--tier), 0 0 14px var(--tier); }
+.bar-plate.skin-neon .plate-label { color: var(--tier); text-shadow: 0 0 8px var(--tier); }
+.bar-plate.skin-iron .plate-label, .bar-plate.skin-stripe .plate-label { color: #f1f3f5; text-shadow: 0 1px 1px rgb(0 0 0 / 70%); }
 
 /* Liczba treningów płasko nad sceną */
 .bar-text { position: absolute; top: 4px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
@@ -1511,3 +1511,12 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
   transform: rotateX(-90deg);
   background: linear-gradient(180deg, #2a2e33, #0c0d0f);
 }
+
+/* Ta sama sztanga 3D w sklepie: stała scena 375 × 256, zmniejszana do miejsca na podgląd */
+.bar-view { position: relative; display: block; flex: none; width: 375px; height: 256px; perspective: 620px; perspective-origin: 50% 30%; pointer-events: none; }
+.stage-bar3d { position: relative; height: 214px; border-radius: 10px; background: radial-gradient(ellipse 60% 60% at 50% 45%, rgb(255 255 255 / 7%), rgb(255 255 255 / 0) 72%), var(--floor); overflow: hidden; }
+.stage-bar3d .bar-view { position: absolute; left: 50%; top: -24px; transform: translateX(-50%) scale(0.92); transform-origin: top center; }
+.shop-preview-3d .bar-view { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.24); }
+.stage-mini3d { position: relative; width: 150px; height: 100px; }
+.stage-mini3d .bar-view { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.42); }
+.stage-bar3d .stage-inscription { z-index: 2; }

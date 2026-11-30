@@ -15,7 +15,7 @@ import { equipmentName, MUSCLES, muscleName, musclesOf } from './exercises.js';
 import { muscleMap, recoveryMap, workoutMuscleMap } from './muscle-map.js';
 import { questStrip } from './quest-views.js';
 import { shareCard } from './share.js';
-import { hasChalkDust, shownInscription } from './shop.js';
+import { hasChalkDust, shownInscription, wornItem } from './shop.js';
 import { applyFilter, exerciseFilter, exerciseForm, favoriteButton, stickyNoteSheet } from './picker.js';
 import { addPastWorkout, editWorkout, repeatWorkout, resumeWorkout, startRoutine, startWorkout, stat } from './workout.js';
 import { routinesSection, saveWorkoutAsRoutine } from './routine-views.js';
@@ -44,20 +44,23 @@ function discs(width, diameter) {
   return Array.from({ length: count }, (_, i) => {
     const x = (width * i) / (count - 1);
     const face = i === 0 || i === count - 1;
-    return h(`i.disc${face ? '.disc-face' : ''}`, { style: `width:${diameter}px;height:${diameter}px;left:${(x - diameter / 2).toFixed(1)}px` });
+    return h(`i.bar-disc${face ? '.bar-disc-face' : ''}`, { style: `width:${diameter}px;height:${diameter}px;left:${(x - diameter / 2).toFixed(1)}px` });
   });
 }
 
 /** Puste miejsce na krążek: przerywany okrąg w poprzek gryfu. */
 const emptyPlate = (width, extra = '') => h(`span.bar-plate.bar-plate-empty${extra}`, { style: `width:${width}px;height:${PLATE_EMPTY_HEIGHT}px` },
-  h('i.disc.disc-ghost', { style: `width:${PLATE_EMPTY_HEIGHT}px;height:${PLATE_EMPTY_HEIGHT}px;left:${width / 2 - PLATE_EMPTY_HEIGHT / 2}px` }));
+  h('i.bar-disc.bar-disc-ghost', { style: `width:${PLATE_EMPTY_HEIGHT}px;height:${PLATE_EMPTY_HEIGHT}px;left:${width / 2 - PLATE_EMPTY_HEIGHT / 2}px` }));
 
-function barSide(side, { plates, empty }, { met, arrival, hadSlot }) {
+/** Rodzaj założonych krążków, np. 'gold'. Skórka siedzi na samym krążku, żeby podgląd w sklepie mógł pokazać inną. */
+const wornPlateSkin = () => wornItem(state.shop, 'plates').id.slice('plates-'.length);
+
+function barSide(side, { plates, empty }, { met, arrival, hadSlot }, { skin = wornPlateSkin(), labels = true } = {}) {
   const width = plateWidth(plates.length + empty);
-  const font = plateFont(width);
+  const font = labels ? plateFont(width) : 0;
   const plate = (sets, extra = '', style = '') => {
     const height = plateHeight(sets);
-    return h(`span.bar-plate.tier-${plateTier(sets)}${extra}`,
+    return h(`span.bar-plate.tier-${plateTier(sets)}.skin-${skin}${extra}`,
       { style: `width:${width}px;height:${height}px;font-size:${font}px;--radius-3d:${height / 2}px;${style}` },
       discs(width, height),
       font > 0 && h('span.plate-label', String(sets)));
@@ -75,6 +78,29 @@ function barSide(side, { plates, empty }, { met, arrival, hadSlot }) {
     met && (arrival
       ? h('span.bar-clamp.arrive', { style: `--from:${plateTravel(plates.length + empty, width)}px` }, discs(8, 34))
       : h('span.bar-clamp', discs(8, 34))));
+}
+
+/** Sztanga 3D na pomoście, wspólna dla ekranu startowego i sklepu. */
+function barScene(load, sides, look) {
+  return h('span.bar-scene',
+    h('span.bar-platform', { 'aria-hidden': 'true' },
+      h('i.platform-wood'),
+      h('i.platform-mark.platform-mark-left'),
+      h('i.platform-mark.platform-mark-right'),
+      h('i.platform-edge')),
+    barSide('left', load, sides, look),
+    h('span.bar-collar', discs(10, 44)),
+    h('span.bar-middle'),
+    h('span.bar-collar', discs(10, 44)),
+    barSide('right', load, sides, look));
+}
+
+const MODEL_LOAD = { plates: [22, 17, 12, 6], empty: 0 };
+
+/** Sztanga do podglądu w sklepie: cztery krążki w kolorach z zawodów, z zaciskami, bez liczb. skin: np. 'gold'. */
+export function barbellModel(skin) {
+  return h('span.bar-view', { 'aria-hidden': 'true' },
+    barScene(MODEL_LOAD, { met: true, arrival: null, hadSlot: false }, { skin, labels: false }));
 }
 
 /** Tekst podmieniany w chwili uderzenia krążka. */
@@ -95,17 +121,7 @@ function loadedBar(weekWorkouts, arrival) {
   const sides = { met, arrival, hadSlot: goal != null && done <= goal };
   return h(`button.loaded-bar${met ? '.goal-met' : ''}`,
     { type: 'button', onclick: goalSheet, 'aria-label': goal == null ? L(`${countOf(done, 'trening', 'treningi', 'treningów')}. Ustaw cel tygodniowy`, `${countOf(done, '', '', '', 'workout', 'workouts')}. Set a weekly goal`) : L(`Cel tygodniowy: ${done} z ${goal} ${unitFor(done)}. Zmień`, `Weekly goal: ${done} of ${goal} ${unitFor(done)}. Change`) },
-    h('span.bar-scene',
-      h('span.bar-platform', { 'aria-hidden': 'true' },
-        h('i.platform-wood'),
-        h('i.platform-mark.platform-mark-left'),
-        h('i.platform-mark.platform-mark-right'),
-        h('i.platform-edge')),
-      barSide('left', load, sides),
-      h('span.bar-collar', discs(10, 44)),
-      h('span.bar-middle'),
-      h('span.bar-collar', discs(10, 44)),
-      barSide('right', load, sides)),
+    barScene(load, sides),
     h('span.bar-text',
       swapText('span.bar-count', countFor(before), countFor(done), arrival),
       swapText('span.bar-unit', unitFor(before), unitFor(done), arrival),

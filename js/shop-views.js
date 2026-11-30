@@ -8,6 +8,7 @@ import { levelOptions } from './level-views.js';
 import { applyDueShields, exerciseById, saveShop, state } from './store.js';
 import { buyItem, cleanInscription, INSCRIPTION_MAX, itemById, ownsItem, rarityOf, SHOP_ITEMS, SHOP_SECTIONS, SHOP_TABS, shownInscription, spendable, wearItem, wornItem } from './shop.js';
 import { confetti, fireworks, framedBadge, rankUpBadge } from './effects.js';
+import { barbellModel } from './views.js';
 
 const fmtXp = (xp) => `${fmtNum(xp)} XP`;
 
@@ -69,15 +70,13 @@ function topRankId() {
   return group ? rankOf(group.level).id : null;
 }
 
-/** Mała sztanga: krążki z jednej strony, a w przymierzalni z obu. */
-function miniLoad(mirrored = false) {
-  return h(`span.mini-load${mirrored ? '.mini-load-left' : ''}`,
-    ['red', 'blue', 'yellow', 'green'].map((tier) => h(`i.tier-${tier}`)),
-    h('b'));
+/** Sztanga 3D z pomostem w wybranym wyglądzie. pick(slot) zwraca przedmiot dla gryfu, krążków i zacisków. */
+function barbell(pick) {
+  const plates = pick('plates').id.slice('plates-'.length);
+  return [`look-${pick('bar').id}.look-${pick('clamp').id}`, barbellModel(plates)];
 }
 
 function preview(item) {
-  const look = (slot) => `look-${item.slot === slot ? item.id : wornItem(state.shop, slot).id}`;
   switch (item.slot) {
     case 'shield': return h('span.shop-preview.shop-preview-shield', icon('shield', 30));
     case 'theme':
@@ -96,19 +95,19 @@ function preview(item) {
       if (item.id === 'spark-on') return h('span.shop-preview', h('span.preview-burst', particles('spark', 12, 20)));
       return h('span.shop-preview.shop-preview-text', L("Brak", "None"));
     default:
-      return h(`span.shop-preview.${look('bar')}.${look('plates')}.${look('clamp')}`, h('span.mini-bar'), miniLoad());
+      {
+        const [looks, model] = barbell((slot) => (item.slot === slot ? item : wornItem(state.shop, slot)));
+        return h(`span.shop-preview.shop-preview-3d.${looks}`, model);
+      }
   }
 }
 
 // --- Przymierzalnia ---
 
 function barStage() {
-  const looks = ['bar', 'plates', 'clamp'].map((slot) => `look-${shownItem(slot).id}`).join('.');
+  const [looks, model] = barbell(shownItem);
   const text = trying.inscription ? L('Twój napis', 'Your text') : shownInscription(state.shop);
-  return h(`div.stage-bar.shop-preview.${looks}`,
-    h('span.mini-bar'),
-    h('span.stage-load', miniLoad(true), h('span.stage-gap'), miniLoad()),
-    text && h('span.stage-inscription', text));
+  return h(`div.stage-bar3d.${looks}`, model, text && h('span.stage-inscription', text));
 }
 
 function effectStage() {
@@ -118,7 +117,7 @@ function effectStage() {
   }
   const rank = topRankId() ?? 'gold';
   const scene = {
-    'dust-chalk': () => h('span.stage-center', h('span.stage-mini.shop-preview', h('span.mini-bar'), miniLoad()), h('span.chalk-puff', particles('chalk.stage-chalk', 16, 40))),
+    'dust-chalk': () => h('span.stage-center', (() => { const [looks, model] = barbell((slot) => wornItem(state.shop, slot)); return h(`span.stage-mini3d.${looks}`, model); })(), h('span.chalk-puff', particles('chalk.stage-chalk', 16, 40))),
     'spark-on': () => [h('span.stage-center', h('span.pr-chip', 'PR')), h('span.spark-burst.stage-sparks', particles('spark', 22, 90))],
     'finish-confetti': () => [h('strong.stage-caption', L('Trening zapisany', 'Workout saved')), confetti(34)],
     'finish-fireworks': () => [h('strong.stage-caption', L('Trening zapisany', 'Workout saved')), fireworks(rank)],
