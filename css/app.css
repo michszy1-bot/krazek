@@ -1317,3 +1317,197 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
   .fx-confetti, .fx-fireworks, .rankup-ring, .rankup-shards { display: none; }
   .rankup-rays, .rankup > svg, .flame, .glint { animation: none; }
 }
+
+/*
+  Sztanga w 3D, widziana z góry i trochę z lewej. Cała scena jest obrócona w przestrzeni,
+  a krążki, zaciski i kołnierze to stosy okrągłych warstw (.disc), więc mają grubość, rant i tarczę.
+  Liczba treningów leży płasko nad sceną, żeby dało się ją wygodnie przeczytać.
+*/
+:root {
+  --plate-shade:
+    linear-gradient(180deg, rgb(255 255 255 / 42%) 0, rgb(255 255 255 / 14%) 9%, rgb(255 255 255 / 0) 30%, rgb(0 0 0 / 0) 58%, rgb(0 0 0 / 22%) 82%, rgb(0 0 0 / 48%) 100%),
+    linear-gradient(90deg, rgb(0 0 0 / 34%), rgb(0 0 0 / 0) 24%, rgb(255 255 255 / 10%) 50%, rgb(0 0 0 / 0) 76%, rgb(0 0 0 / 34%));
+  --plate-rim: inset 0 0 0 1px rgb(0 0 0 / 30%), inset 2px 0 0 rgb(255 255 255 / 20%), inset -2px 0 0 rgb(255 255 255 / 10%), inset 0 2px 1px rgb(255 255 255 / 28%), inset 0 -3px 2px rgb(0 0 0 / 30%);
+  --metal-shine: linear-gradient(180deg, rgb(255 255 255 / 0) 14%, rgb(255 255 255 / 60%) 26%, rgb(255 255 255 / 0) 42%, rgb(0 0 0 / 0) 70%, rgb(0 0 0 / 35%) 100%);
+}
+.loaded-bar { position: relative; isolation: isolate; height: 256px; perspective: 620px; perspective-origin: 50% 30%; }
+.loaded-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse 58% 60% at 50% 42%, rgb(255 255 255 / 8%), rgb(255 255 255 / 0) 72%);
+  pointer-events: none;
+}
+/* Cień leży na podłodze w scenie 3D, więc biegnie po skosie razem ze sztangą, a krążki na nim stoją. */
+.bar-scene::after {
+  content: "";
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 50%;
+  height: 240px;
+  margin-top: -120px;
+  transform: translateY(67.5px) rotateX(90deg);
+  background:
+    radial-gradient(ellipse 13% 36% at 15% 50%, rgb(0 0 0 / 85%), rgb(0 0 0 / 0) 100%),
+    radial-gradient(ellipse 13% 36% at 85% 50%, rgb(0 0 0 / 85%), rgb(0 0 0 / 0) 100%),
+    radial-gradient(ellipse 48% 20% at 50% 50%, rgb(0 0 0 / 45%), rgb(0 0 0 / 0) 100%);
+  pointer-events: none;
+}
+.bar-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  transform-style: preserve-3d;
+  transform: translate(-6px, 12px) rotateX(-30deg) rotateY(-38deg) scale(0.72);
+}
+.bar-side, .bar-slot, .bar-plate, .bar-collar, .bar-clamp, .bar-middle { transform-style: preserve-3d; }
+.bar-middle { flex: 1; min-width: 0; display: block; }
+
+/* Gryf: przód i wierzch walca, żeby z góry było widać jego grubość */
+.bar-side::before, .bar-middle::before {
+  border-radius: 0;
+  box-shadow: none;
+  transform: translateZ(var(--shaft-r));
+}
+.bar-side::after, .bar-middle::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: calc(var(--shaft-r) * 2);
+  margin-top: calc(var(--shaft-r) * -1);
+  transform: translateY(calc(var(--shaft-r) * -1)) rotateX(90deg);
+  background: linear-gradient(180deg, rgb(0 0 0 / 30%), rgb(255 255 255 / 45%) 55%, rgb(255 255 255 / 0)), var(--steel-bar);
+}
+.bar-side { --shaft-r: 8px; }
+.bar-side::before { height: 16px; margin-top: -8px; background: var(--metal-shine), var(--steel-bar); }
+.bar-middle { --shaft-r: 5px; }
+.bar-middle::before {
+  height: 10px;
+  margin-top: -5px;
+  background: var(--metal-shine), repeating-linear-gradient(115deg, rgb(255 255 255 / 20%) 0 1px, transparent 1px 3px), repeating-linear-gradient(65deg, rgb(0 0 0 / 22%) 0 1px, transparent 1px 3px), var(--steel-bar);
+}
+.bar-middle::after { background: repeating-linear-gradient(90deg, rgb(255 255 255 / 18%) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgb(0 0 0 / 30%), rgb(255 255 255 / 40%) 55%, rgb(255 255 255 / 0)), var(--steel-bar); }
+
+/* Warstwy brył. Rant świeci u góry, bo światło pada z góry, a tarcza ma piastę i wypukły pierścień. */
+.disc { position: absolute; top: 0; border-radius: 50%; transform: rotateY(90deg); }
+.bar-plate { --p-edge: var(--tier); --p-face: var(--tier); --p-ring: color-mix(in srgb, var(--tier) 60%, #fff); }
+.loaded-bar .bar-plate:not(.bar-plate-empty) { background: none; box-shadow: none; filter: none; border-radius: 0; text-shadow: none; }
+.bar-plate .disc {
+  border: 3px solid var(--p-edge);
+  border-top-color: color-mix(in srgb, var(--p-edge) 72%, #fff);
+  border-bottom-color: color-mix(in srgb, var(--p-edge) 55%, #000);
+  background: color-mix(in srgb, var(--p-edge) 80%, #000);
+}
+.bar-plate .disc-face { border: 0; }
+.bar-plate .disc-face {
+  background:
+    linear-gradient(170deg, rgb(255 255 255 / 28%), rgb(255 255 255 / 0) 45%, rgb(0 0 0 / 30%)),
+    radial-gradient(circle closest-side, #d5dbe2 0 9%, #6b737d 9% 13%, #23272c 13% 17%, color-mix(in srgb, var(--p-face) 70%, #000) 17% 24%, var(--p-face) 24% 60%, var(--p-ring) 60% 65%, var(--p-face) 65% 84%, color-mix(in srgb, var(--p-face) 60%, #fff) 84% 88%, color-mix(in srgb, var(--p-face) 70%, #000) 88% 100%);
+}
+.plate-label {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) translateZ(calc(var(--radius-3d) + 1px));
+  color: var(--skin-ink, #fff);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+.bar-plate.tier-yellow .plate-label { color: var(--skin-ink, #2a2206); text-shadow: 0 1px 0 rgb(255 255 255 / 40%); }
+.bar-plate-empty { border: 0; background: none; box-shadow: none; }
+.bar-plate .disc.disc-ghost { border: 2px dashed #6a7480; background: rgb(255 255 255 / 3%); }
+
+.loaded-bar .bar-clamp, .loaded-bar .bar-collar { width: 10px; height: 44px; background: none; box-shadow: none; border-radius: 0; }
+.loaded-bar .bar-clamp { width: 8px; height: 34px; }
+.bar-collar .disc { background: var(--metal-shine), var(--steel-bar); }
+.bar-collar .disc-face { background: radial-gradient(circle closest-side, #15181b 0 34%, rgb(255 255 255 / 30%) 34% 40%, transparent 40%), var(--metal-shine), var(--steel-bar); }
+.bar-clamp .disc { background: var(--metal-shine), var(--clamp, var(--steel-bar)); }
+.bar-clamp .disc-face { background: radial-gradient(circle closest-side, #15181b 0 44%, rgb(255 255 255 / 30%) 44% 50%, transparent 50%), var(--metal-shine), var(--clamp, var(--steel-bar)); }
+
+/* Skórki krążków ze sklepu w 3D */
+.look-plates-gold .bar-plate { --p-edge: #d6a51e; --p-face: #e8b62a; --p-ring: #fff0a8; }
+.look-plates-iron .bar-plate { --p-edge: #3a3d42; --p-face: #45484d; --p-ring: #6c7076; }
+.look-plates-stripe .bar-plate { --p-edge: #1b1d21; --p-face: #1b1d21; --p-ring: var(--tier); }
+.look-plates-stripe .bar-plate .disc:not(.disc-face) { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tier) 85%, transparent); }
+.look-plates-neon .bar-plate { --p-edge: #0d0f12; --p-face: #0d0f12; --p-ring: var(--tier); }
+.look-plates-neon .bar-plate .disc { box-shadow: inset 0 0 0 1.5px var(--tier); }
+.look-plates-neon .bar-plate .disc-face { box-shadow: inset 0 0 0 2px var(--tier), 0 0 14px var(--tier); }
+.look-plates-neon .bar-plate .plate-label { color: var(--tier); text-shadow: 0 0 8px var(--tier); }
+.look-plates-iron .bar-plate .plate-label, .look-plates-stripe .bar-plate .plate-label { color: #f1f3f5; text-shadow: 0 1px 1px rgb(0 0 0 / 70%); }
+
+/* Liczba treningów płasko nad sceną */
+.bar-text { position: absolute; top: 4px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.bar-text .bar-count, .bar-text .bar-swap { align-self: auto; padding: 0; }
+.bar-text .bar-unit { padding: 0; align-self: center; }
+.bar-text .bar-swap { justify-items: center; }
+.bar-text .bar-inscription { position: static; max-width: 200px; text-align: center; }
+.bar-count { text-shadow: 0 2px 0 rgb(0 0 0 / 45%), 0 0 18px rgb(0 0 0 / 60%); }
+.goal-met .bar-count { text-shadow: 0 2px 0 rgb(0 0 0 / 45%), 0 0 18px rgb(53 179 113 / 40%); }
+.bar-unit { text-shadow: 0 1px 3px rgb(0 0 0 / 80%); }
+.chalk-puff { transform: translateZ(60px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar-scene { transform: translate(-6px, 12px) rotateX(-30deg) rotateY(-38deg) scale(0.72); }
+}
+
+/* Mała sztanga w sklepie też w 3D */
+.mini-load i { background: var(--plate-shade), var(--skin, var(--tier-plate)); box-shadow: var(--plate-rim), var(--skin-glow, 0 0 0 transparent); border-radius: 3px / 8px; }
+.shop-preview.look-plates-stripe .mini-load i { background: var(--plate-shade), linear-gradient(var(--tier) 0 5px, #1b1d21 5px calc(100% - 5px), var(--tier) calc(100% - 5px)); }
+.mini-bar { background: var(--metal-shine), var(--steel-bar); }
+.mini-load b { background: var(--metal-shine), var(--clamp, var(--steel-bar)); }
+
+/*
+  Pomost pod sztangą, jak na siłowni: stalowa rama, czarna guma po bokach, gdzie spadają krążki,
+  i drewno na środku, gdzie się stoi. Leży na podłodze sceny 3D, tuż pod najniższym krążkiem.
+*/
+.bar-platform {
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 50%;
+  height: 200px;
+  margin-top: -100px;
+  transform: translateY(69px) rotateX(90deg);
+  transform-style: preserve-3d;
+  border: 7px solid #121417;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 45%, rgb(255 255 255 / 10%), rgb(255 255 255 / 0) 100%),
+    radial-gradient(circle at 30% 40%, rgb(255 255 255 / 7%) 0.6px, transparent 1.2px) 0 0 / 5px 5px,
+    radial-gradient(circle at 70% 80%, rgb(255 255 255 / 5%) 0.6px, transparent 1.2px) 0 0 / 7px 7px,
+    #1e2124;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 6%);
+  pointer-events: none;
+}
+.platform-wood {
+  position: absolute;
+  left: 33%;
+  right: 33%;
+  top: 0;
+  bottom: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 40%, rgb(255 255 255 / 14%), rgb(255 255 255 / 0) 100%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 14%) 0 1px, transparent 1px 15px),
+    repeating-linear-gradient(0deg, transparent 0 37px, rgb(0 0 0 / 12%) 37px 38px),
+    repeating-linear-gradient(90deg, #d6b386 0 15px, #caa475 15px 30px, #dcbb90 30px 45px, #c79f6e 45px 60px),
+    #d1ad7e;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+}
+.platform-mark { position: absolute; top: 10px; bottom: 10px; border: 2px solid rgb(255 255 255 / 9%); border-radius: 46px; }
+.platform-mark-left { left: 10px; right: calc(67% + 6px); border-right: 0; border-radius: 46px 0 0 46px; }
+.platform-mark-right { right: 10px; left: calc(67% + 6px); border-left: 0; border-radius: 0 46px 46px 0; }
+/* Przednia krawędź ramy: grubość pomostu widoczna od strony patrzącego */
+.platform-edge {
+  position: absolute;
+  left: -7px;
+  right: -7px;
+  top: calc(100% + 7px);
+  height: 9px;
+  transform-origin: top;
+  transform: rotateX(-90deg);
+  background: linear-gradient(180deg, #2a2e33, #0c0d0f);
+}

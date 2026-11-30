@@ -25,6 +25,24 @@ function responsive(host, draw) {
   requestAnimationFrame(redraw);
 }
 
+const TIP_AFTER_LIFT_MS = 1500;
+
+/**
+ * Po zdjęciu palca podpowiedź znika sama po chwili. iPhone nie zawsze wysyła pointerleave
+ * (np. gdy palec przewinie stronę), więc bez tego dymek zostawał na wykresie.
+ * Myszka dalej chowa go dopiero po zjechaniu z wykresu.
+ */
+function touchRelease(clear) {
+  let timer = null;
+  const lift = (event) => {
+    if (event.pointerType === 'mouse') return;
+    clearTimeout(timer);
+    timer = setTimeout(clear, event.type === 'pointercancel' ? 0 : TIP_AFTER_LIFT_MS);
+  };
+  lift.cancel = () => clearTimeout(timer);
+  return lift;
+}
+
 function makeTooltip(host) {
   const tip = h('div.chart-tip', { hidden: true }, h('strong'), h('span'));
   host.append(tip);
@@ -126,9 +144,12 @@ export function lineChart({ points, formatTick, formatEnd, formatDate, label, mi
       return best;
     };
 
-    host.onpointerdown = (e) => pick(nearest(e.clientX));
+    const lift = touchRelease(clear);
+    host.onpointerdown = (e) => { lift.cancel(); pick(nearest(e.clientX)); };
     host.onpointermove = (e) => pick(nearest(e.clientX));
     host.onpointerleave = clear;
+    host.onpointerup = lift;
+    host.onpointercancel = lift;
     host.onblur = clear;
     host.onkeydown = (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
@@ -205,9 +226,12 @@ export function columnChart({ items, formatTick, label, height = 200 }) {
       const px = clientX - host.getBoundingClientRect().left - left;
       return Math.min(items.length - 1, Math.max(0, Math.floor(px / slot)));
     };
-    host.onpointerdown = (e) => pick(slotAt(e.clientX));
+    const lift = touchRelease(clear);
+    host.onpointerdown = (e) => { lift.cancel(); pick(slotAt(e.clientX)); };
     host.onpointermove = (e) => pick(slotAt(e.clientX));
     host.onpointerleave = clear;
+    host.onpointerup = lift;
+    host.onpointercancel = lift;
     host.onblur = clear;
     host.onkeydown = (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
