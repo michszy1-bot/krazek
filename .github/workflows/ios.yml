@@ -6,6 +6,7 @@ name: iOS – Forma.ipa
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [main]
     paths: ['js/**', 'css/**', 'index.html', 'icons/**', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
