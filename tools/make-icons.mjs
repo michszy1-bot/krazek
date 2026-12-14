@@ -90,7 +90,7 @@ function render(size) {
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const size of [180, 192, 512]) {
+for (const size of [180, 192, 512, 1024]) {
   writeFileSync(`${OUT}icon-${size}.png`, render(size));
   console.log(`icon-${size}.png`);
 }

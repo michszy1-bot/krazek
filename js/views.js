@@ -21,6 +21,8 @@ import { addPastWorkout, editWorkout, repeatWorkout, resumeWorkout, startRoutine
 import { routinesSection, saveWorkoutAsRoutine } from './routine-views.js';
 import { exerciseDemo, exerciseThumb } from './demo.js';
 import * as sound from './sound.js';
+import { isNative, shareDocument } from './native.js';
+import { buildWidgetData, WIDGET_FILE } from './widget.js';
 
 const DAY_LETTERS = L(['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'], ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
 
@@ -1035,6 +1037,7 @@ const REST_CHOICES = [30, 45, 60, 90, 120, 150, 180, 240, 300];
 async function shareFile(name, text, type, title) {
   const file = new File([text], name, { type });
   try {
+    if (isNative()) return await shareDocument(name, text, title);
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title });
     } else {
@@ -1056,6 +1059,15 @@ async function exportBackup() {
   // Ekran pod spodem pokazuje stan kopii, więc musi się przeliczyć.
   document.dispatchEvent(new CustomEvent('workout-collapsed'));
   toast(L('Kopia gotowa. Trzymaj ją poza telefonem, np. w iCloud Drive.', 'Backup ready. Keep it off your phone, e.g. in iCloud Drive.'));
+}
+
+const widgetText = () => JSON.stringify(buildWidgetData(state, exerciseById));
+
+// Stała nazwa, żeby widget zawsze czytał ten sam plik.
+async function exportWidget() {
+  if (await shareFile(WIDGET_FILE, widgetText(), 'application/json', L('Dane widgetu Formy', 'Forma widget data'))) {
+    toast(L('Zapisane. Widget odświeży się w ciągu kilku minut.', 'Saved. The widget will refresh within a few minutes.'));
+  }
 }
 
 async function exportCsv() {
@@ -1242,6 +1254,12 @@ export function settingsView() {
       h('p.settings-text', state.lastBackupAt ? L(`Ostatnia kopia: ${fmtDayMedium(state.lastBackupAt)}. Poza kopią: ${countOf(backupStatus(state.workouts, state.lastBackupAt).unsaved, 'trening', 'treningi', 'treningów')}.`, `Last backup: ${fmtDayMedium(state.lastBackupAt)}. Not backed up: ${countOf(backupStatus(state.workouts, state.lastBackupAt).unsaved, '', '', '', 'workout', 'workouts')}.`) : L('Nie masz jeszcze kopii.', 'You have no backup yet.')),
       h('button.btn.btn-primary.btn-block', { type: 'button', onclick: exportBackup }, L('Zapisz kopię', 'Save backup')),
       h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: importBackup }, L('Wczytaj kopię', 'Restore backup'))),
+    h('section.block',
+      h('h2.block-title', L('Widget', 'Widget')),
+      isNative()
+        ? h('p.settings-text', L('Dane widgetu zapisują się same po każdej zmianie. Widget w aplikacji Scriptable czyta plik forma-widget.json z folderu Pliki › Na iPhonie › Forma.', 'Widget data saves itself after every change. The Scriptable widget reads forma-widget.json from Files › On My iPhone › Forma.'))
+        : h('p.settings-text', L('Widget w aplikacji Scriptable pokazuje serię, ten tydzień i ostatnie rekordy. Po treningu zapisz dane widgetu do iCloud Drive › Scriptable i zgódź się na zastąpienie pliku.', 'The Scriptable widget shows your streak, this week and latest records. After a workout, save the widget data to iCloud Drive › Scriptable and agree to replace the file.')),
+      h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: exportWidget }, L('Zapisz dane widgetu', 'Save widget data'))),
     h('section.block',
       h('h2.block-title', L('Dane', 'Data')),
       h('p.settings-text', L('Plik CSV otworzysz w Excelu albo Numbers. Służy do przeglądania, kopii zapasowej z niego nie wczytasz.', 'Open the CSV file in Excel or Numbers. It’s for viewing only: you can’t restore a backup from it.')),

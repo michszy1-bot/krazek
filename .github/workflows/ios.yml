@@ -1,0 +1,72 @@
+# Buduje natywną Formę na iPhone'a na Macu GitHuba (bez własnego Maca).
+# Wynik: niepodpisany plik Forma.ipa do pobrania z zakładki Actions.
+# Na telefon instaluje się go z Windowsa przez Sideloadly (podpis darmowym Apple ID).
+
+name: iOS – Forma.ipa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['js/**', 'css/**', 'index.html', 'icons/**', 'capacitor.config.json', 'package.json', '.github/workflows/ios.yml']
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Zależności i testy
+        run: |
+          npm ci
+          npm test
+
+      - name: Projekt Xcode
+        run: |
+          npm run build:www
+          npx cap add ios --packagemanager SPM
+          npx cap sync ios
+
+      - name: Ustawienia aplikacji (Info.plist i ikona)
+        run: |
+          PLIST=ios/App/App/Info.plist
+          PB=/usr/libexec/PlistBuddy
+          $PB -c "Set :CFBundleDisplayName Forma" "$PLIST"
+          # Folder aplikacji widoczny w Pliki › Na iPhonie › Forma: stąd widget czyta dane.
+          $PB -c "Add :UIFileSharingEnabled bool true" "$PLIST"
+          $PB -c "Add :LSSupportsOpeningDocumentsInPlace bool true" "$PLIST"
+          # Adres forma:// otwiera aplikację, np. po stuknięciu w widget.
+          $PB -c "Add :CFBundleURLTypes array" "$PLIST"
+          $PB -c "Add :CFBundleURLTypes:0 dict" "$PLIST"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLName string pl.forma.dziennik" "$PLIST"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST"
+          $PB -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string forma" "$PLIST"
+          $PB -c "Add :UIUserInterfaceStyle string Dark" "$PLIST"
+          # Tylko pion, jak w wersji z Safari.
+          $PB -c "Delete :UISupportedInterfaceOrientations" "$PLIST" || true
+          $PB -c "Add :UISupportedInterfaceOrientations array" "$PLIST"
+          $PB -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" "$PLIST"
+          cp icons/icon-1024.png ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png
+
+      - name: Kompilacja (bez podpisu)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+
+      - name: Pakowanie .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/App.app
+          zip -qr Forma.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forma-ipa
+          path: Forma.ipa
+          retention-days: 30
