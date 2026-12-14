@@ -1,7 +1,7 @@
 // Tryb offline: wszystkie pliki aplikacji są w pamięci telefonu.
 // Przy każdej zmianie plików podnieś VERSION, żeby telefon pobrał nową wersję.
 
-const VERSION = 'krazek-v52';
+const VERSION = 'krazek-v53';
 
 // Animacje mają osobną pamięć, która przetrwa aktualizacje aplikacji. Nazwa jak w js/media.js.
 const MEDIA_CACHE = 'forma-media';
@@ -20,6 +20,7 @@ const FILES = [
   './js/app.js',
   './js/backup.js',
   './js/badges.js',
+  './js/barbell.js',
   './js/body.js',
   './js/chart.js',
   './js/csv.js',
@@ -57,6 +58,7 @@ const FILES = [
   './js/views.js',
   './js/widget.js',
   './js/workout.js',
+  './icons/icon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
