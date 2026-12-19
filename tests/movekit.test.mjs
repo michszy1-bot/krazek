@@ -5,10 +5,13 @@ import { SEED_EXERCISES } from '../js/exercises.js';
 import { MOVEKIT_BASE, MOVEKIT_CLIPS, movekitPosterUrl, movekitSlug, movekitVideoUrl } from '../js/movekit.js';
 import { demoUrl, hasDemo } from '../js/demo.js';
 
-test('MoveKit: każde przypisane ćwiczenie istnieje w bazie i ma poprawny slug', () => {
+test('MoveKit: każde wbudowane ćwiczenie w bazie ma poprawny slug MoveKit (100% pokrycia)', () => {
   const seedIds = new Set(SEED_EXERCISES.map((e) => e.id));
   const entries = Object.entries(MOVEKIT_CLIPS);
-  assert.ok(entries.length >= 200, `oczekiwano co najmniej 200 mapowań MoveKit, jest ${entries.length}`);
+  assert.equal(entries.length, SEED_EXERCISES.length, `oczekiwano ${SEED_EXERCISES.length} mapowań MoveKit, jest ${entries.length}`);
+  for (const exercise of SEED_EXERCISES) {
+    assert.ok(MOVEKIT_CLIPS[exercise.id], `brak animacji MoveKit dla ćwiczenia: ${exercise.id}`);
+  }
   for (const [id, slug] of entries) {
     assert.ok(seedIds.has(id), `nieznane ćwiczenie w MOVEKIT_CLIPS: ${id}`);
     assert.match(slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `niepoprawny slug MoveKit: ${slug}`);

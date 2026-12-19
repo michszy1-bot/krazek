@@ -2,7 +2,7 @@
 // Nazwa pamięci musi być taka sama jak MEDIA_CACHE w sw.js.
 
 import { ANIMATION_BASE, ANIMATIONS } from './animations.js';
-import { movekitPosterUrl, movekitVideoUrl } from './movekit.js';
+import { MOVEKIT_CLIPS, movekitPosterUrl, movekitVideoUrl } from './movekit.js';
 
 const MEDIA_CACHE = 'forma-media';
 const PARALLEL = 4;
@@ -18,14 +18,15 @@ async function hasRoom() {
 
 function mediaUrls() {
   const urls = new Set();
-  for (const [id, gifId] of Object.entries(ANIMATIONS)) {
+  const ids = new Set([...Object.keys(MOVEKIT_CLIPS), ...Object.keys(ANIMATIONS)]);
+  for (const id of ids) {
     const video = movekitVideoUrl(id);
     const poster = movekitPosterUrl(id);
     if (video && poster) {
       urls.add(poster);
       urls.add(video);
-    } else if (gifId) {
-      urls.add(`${ANIMATION_BASE}${gifId}.gif`);
+    } else if (ANIMATIONS[id]) {
+      urls.add(`${ANIMATION_BASE}${ANIMATIONS[id]}.gif`);
     }
   }
   return [...urls];

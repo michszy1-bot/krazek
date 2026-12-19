@@ -215,6 +215,38 @@ export const MOVEKIT_CLIPS = {
   "barbell-thruster": "barbell-thruster", // Barbell Thruster
   "power-clean": "power-clean", // Power Clean - no overhead press
   "db-snatch": "single-arm-dumbbell-snatch", // Single-Arm DB Snatch
+  "guillotine-bench": "wide-grip-barbell-bench-press", // Wide-Grip Barbell Bench Press
+  "underhand-pulldown": "neutral-grip-lat-pulldown", // Neutral-Grip Lat Pulldown
+  "barbell-incline-row": "seal-row", // Seal Row
+  "machine-shrug": "standing-calf-raise-machine-shrug", // Shrug on a standing calf raise machine
+  "db-rear-delt-row": "dumbbell-laying-reverse-fly", // Chest-Supported Dumbbell Rear-Delt Row
+  "external-rotation": "cable-external-rotation", // Cable External Rotation
+  "machine-curl": "machine-preacher-curl", // Machine Preacher Curl
+  "barbell-overhead-ext": "cable-overhead-straight-bar-extensions", // Cable Overhead Straight Bar Extensions
+  "ez-overhead-ext": "ez-bar-skullcrusher", // EZ Bar Skullcrusher
+  "db-standing-ext": "dumbbell-seated-overhead-tricep-extension", // Dumbbell Seated Overhead Tricep Extension
+  "vbar-pushdown": "machine-cable-v-bar-push-downs", // Machine Cable V Bar Push Downs
+  "assisted-dip": "machine-dips", // Machine Dips
+  "barbell-seated-ext": "barbell-skullcrusher", // Barbell Skullcrusher
+  "ez-close-bench": "barbell-close-grip-bench-press", // Barbell Close Grip Bench Press
+  "db-incline-ext": "dumbbell-skullcrusher", // Dumbbell Skullcrusher
+  "machine-overhand-dip": "machine-dips", // Machine Dips
+  "barbell-wide-squat": "barbell-squat", // Barbell Squat
+  "leg-press-wide": "machine-leg-press", // Machine Leg Press
+  "leg-curl-kneeling": "cable-single-leg-laying-leg-curl", // Machine Single Leg Lying Leg Curl
+  "glute-ham-raise": "nordic-hamstring-curl", // Nordic Hamstring Curl
+  "leg-curl-alternate": "cable-single-leg-laying-leg-curl", // Machine Single Leg Lying Leg Curl
+  "bench-glute-bridge": "glute-bridge", // Glute Bridge
+  "cable-adduction": "machine-hip-adduction", // Machine Hip Adduction
+  "barbell-lateral-lunge": "dumbbell-lateral-lunge", // Dumbbell Lateral Lunge
+  "machine-hip-extension": "glute-kickback-machine", // Glute Kickback Machine
+  "calf-hack": "leg-press-calf-raise", // Leg Press Calf Raise
+  "calf-barbell": "smith-machine-calf-raise", // Smith Machine Calf Raise
+  "calf-db": "dumbbell-single-leg-calf-raise", // Dumbbell Single Leg Calf Raise
+  "calf-bodyweight": "eccentric-calf-lowers", // Eccentric Calf Lowers
+  "wheel-rollout": "suspension-kneeling-rollout", // Suspension Kneeling Rollout
+  "cable-reverse-crunch": "reverse-crunch", // Reverse Crunch
+  "db-clean": "dumbbell-single-arm-clean-and-press", // Dumbbell Single Arm Clean And Press
 };
 
 export const movekitSlug = (exerciseId) => MOVEKIT_CLIPS[exerciseId] || null;
