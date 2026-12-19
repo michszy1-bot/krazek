@@ -1,18 +1,20 @@
-// Animowana demonstracja ćwiczenia. GIF ładuje się z serwera ExerciseDB tylko wtedy, gdy jest potrzebny.
+// Animowana demonstracja ćwiczenia: 3D wideo MP4 (MoveKit) z płynnym fallbackiem na GIF (ExerciseDB).
 
 import { h, icon } from './ui.js';
 import { ANIMATION_BASE, ANIMATIONS } from './animations.js';
+import { movekitPosterUrl, movekitSlug, movekitVideoUrl } from './movekit.js';
 import { L } from './i18n.js';
 
-export const hasDemo = (exerciseId) => Boolean(ANIMATIONS[exerciseId]);
-export const demoUrl = (exerciseId) => `${ANIMATION_BASE}${ANIMATIONS[exerciseId]}.gif`;
+export const hasDemo = (exerciseId) => Boolean(movekitSlug(exerciseId) || ANIMATIONS[exerciseId]);
+export const demoGifUrl = (exerciseId) => (ANIMATIONS[exerciseId] ? `${ANIMATION_BASE}${ANIMATIONS[exerciseId]}.gif` : null);
+/** Adres statycznej miniatury ćwiczenia (poster WebP/PNG z MoveKit lub GIF z ExerciseDB). */
+export const demoUrl = (exerciseId) => movekitPosterUrl(exerciseId) ?? demoGifUrl(exerciseId);
 
 const THUMB_PIXELS = 156; // 52 punkty na ekranie iPhone'a, który ma 3 piksele na punkt
 
 /**
- * Nieruchoma miniatura na listy. GIF ładuje się dopiero przy wjeździe na ekran, a po wczytaniu
- * zastępuje go jedna klatka, bo setki grających animacji obciążałyby telefon przy przewijaniu.
- * Własne ćwiczenia i brak internetu dają zastępczą ikonę hantla.
+ * Nieruchoma miniatura na listy. Dla ćwiczeń z MoveKit ładuje lekki poster WebP/PNG (3–4 KB),
+ * a dla pozostałych zamraża pierwszą klatkę GIF-a na płótnie. Własne ćwiczenia i brak internetu dają ikonę hantla.
  */
 export function exerciseThumb(exercise) {
   const box = h('span.thumb', { 'aria-hidden': 'true' });
@@ -24,7 +26,24 @@ export function exerciseThumb(exercise) {
     showPlaceholder();
     return box;
   }
-  // loading musi być ustawione przed src, inaczej Safari pobierze od razu całą listę.
+
+  const poster = movekitPosterUrl(exercise.id);
+  if (poster) {
+    const image = h('img', {
+      loading: 'lazy',
+      decoding: 'async',
+      referrerPolicy: 'no-referrer',
+      alt: '',
+      width: 52,
+      height: 52,
+      src: poster,
+      onerror: showPlaceholder,
+    });
+    box.append(image);
+    return box;
+  }
+
+  // Fallback dla ćwiczeń bez odpowiednika w MoveKit: GIF zamrażany do jednej klatki.
   const image = h('img', {
     loading: 'lazy',
     decoding: 'async',
@@ -32,7 +51,7 @@ export function exerciseThumb(exercise) {
     alt: '',
     width: 52,
     height: 52,
-    src: demoUrl(exercise.id),
+    src: demoGifUrl(exercise.id),
     onerror: showPlaceholder,
     onload: () => {
       const frame = h('canvas', { width: THUMB_PIXELS, height: THUMB_PIXELS });
@@ -48,12 +67,73 @@ export function exerciseThumb(exercise) {
   return box;
 }
 
-/** Duży podgląd z pauzą. Zwraca null, gdy ćwiczenie nie ma animacji, np. własne. */
+/** Duży podgląd z pauzą: natywne <video> MP4 dla MoveKit lub GIF z zamrażaniem dla fallbacku. */
 export function exerciseDemo(exercise) {
   if (!hasDemo(exercise.id)) return null;
 
+  const videoSrc = movekitVideoUrl(exercise.id);
+  const pauseIcon = h('span.demo-icon', icon('pause', 20));
+  const playIcon = h('span.demo-icon', { hidden: true }, icon('play', 20));
+  const offlineNotice = () => h('p.demo-offline', L('Animacja wymaga internetu. Sprawdź połączenie i otwórz ten ekran ponownie.', 'The animation needs an internet connection. Check it and open this screen again.'));
+
+  if (videoSrc) {
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const video = h('video.demo-video', {
+      src: videoSrc,
+      poster: movekitPosterUrl(exercise.id),
+      loop: true,
+      muted: true,
+      playsInline: true,
+      autoplay: !reducedMotion,
+      preload: 'auto',
+      'aria-label': L(`Animacja: ${exercise.name}`, `Animation: ${exercise.name}`),
+    });
+    // iOS Safari wymaga jawnego atrybutu playsinline i muted przed startem.
+    video.setAttribute('playsinline', '');
+    video.setAttribute('muted', '');
+    video.muted = true;
+
+    let paused = Boolean(reducedMotion);
+    const syncButton = () => {
+      pauseIcon.hidden = paused;
+      playIcon.hidden = !paused;
+      const label = paused ? L('Wznów animację', 'Resume animation') : L('Zatrzymaj animację', 'Pause animation');
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    };
+    const setPaused = (value) => {
+      paused = value;
+      if (paused) video.pause();
+      else video.play().catch(() => { paused = true; syncButton(); });
+      syncButton();
+    };
+
+    const toggle = h('button.demo-toggle', { type: 'button', onclick: () => setPaused(!paused) }, pauseIcon, playIcon);
+    syncButton();
+
+    const stage = h('div.demo-stage', video, toggle);
+    const root = h('figure.demo', stage);
+
+    video.addEventListener('error', () => {
+      const fallback = demoGifUrl(exercise.id);
+      if (fallback) {
+        const img = h('img.demo-image', { src: fallback, alt: L(`Animacja: ${exercise.name}`, `Animation: ${exercise.name}`), referrerPolicy: 'no-referrer' });
+        img.addEventListener('error', () => root.replaceChildren(offlineNotice()), { once: true });
+        stage.replaceChildren(img);
+      } else {
+        root.replaceChildren(offlineNotice());
+      }
+    }, { once: true });
+
+    if (!reducedMotion) {
+      video.play().catch(() => { paused = true; syncButton(); });
+    }
+    return root;
+  }
+
+  // Fallback GIF dla ćwiczeń bez odpowiednika w MoveKit
   const image = h('img.demo-image', {
-    src: demoUrl(exercise.id),
+    src: demoGifUrl(exercise.id),
     alt: L(`Animacja: ${exercise.name}`, `Animation: ${exercise.name}`),
     width: 180,
     height: 180,
@@ -62,8 +142,6 @@ export function exerciseDemo(exercise) {
   });
   // Pauza zatrzymuje bieżącą klatkę na płótnie, bo sam GIF nie umie się zatrzymać.
   const frozen = h('canvas.demo-image', { width: 360, height: 360, hidden: true, 'aria-hidden': 'true' });
-  const pauseIcon = h('span.demo-icon', icon('pause', 20));
-  const playIcon = h('span.demo-icon', { hidden: true }, icon('play', 20));
 
   let paused = false;
   const setPaused = (value) => {
@@ -83,10 +161,10 @@ export function exerciseDemo(exercise) {
   const root = h('figure.demo', stage);
 
   image.addEventListener('load', () => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPaused(true);
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setPaused(true);
   }, { once: true });
   image.addEventListener('error', () => {
-    root.replaceChildren(h('p.demo-offline', L('Animacja wymaga internetu. Sprawdź połączenie i otwórz ten ekran ponownie.', 'The animation needs an internet connection. Check it and open this screen again.')));
+    root.replaceChildren(offlineNotice());
   }, { once: true });
 
   return root;

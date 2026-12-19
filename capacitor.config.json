@@ -1,0 +1,10 @@
+{
+  "appId": "pl.forma.dziennik",
+  "appName": "Forma",
+  "webDir": "www",
+  "backgroundColor": "#181C21",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Forma"
+  }
+}

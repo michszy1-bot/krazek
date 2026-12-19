@@ -439,8 +439,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .setting-value { font: 700 24px/1 var(--font-data); }
 .library { gap: 6px; }
 /* Miniatura ćwiczenia. Białe tło, bo takie mają animacje. */
-.thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; }
-.thumb img, .thumb canvas { display: block; width: 100%; height: 100%; }
+.thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; background: #f5f6f8; display: flex; align-items: center; justify-content: center; }
+.thumb img, .thumb canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .thumb-empty { background: var(--panel-raised); color: var(--ink-3); }
 .library-row { position: relative; }
 .library .list-section { font-size: 20px; font-weight: 700; padding: 18px 0 2px; }
@@ -731,10 +731,12 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 
 /* Demonstracja ćwiczenia. Animacje mają białe tło, więc dostają własną białą planszę. */
 
-.demo { margin: 0 -16px; background: #fff; }
+.demo { margin: 0 -16px; background: #f1f1ef; }
 .sheet-body .demo { border-radius: var(--radius); overflow: hidden; margin: 0; }
-.demo-stage { position: relative; display: flex; justify-content: center; height: min(72vw, 320px); }
-.demo-image { display: block; height: 100%; width: auto; aspect-ratio: 1; }
+.demo-stage { position: relative; display: flex; justify-content: center; align-items: center; height: min(72vw, 320px); background: #f1f1ef; }
+.demo-stage:has(.demo-video) { height: auto; aspect-ratio: 16 / 9; max-height: 300px; }
+.demo-image { display: block; height: 100%; width: auto; aspect-ratio: 1; object-fit: contain; }
+.demo-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #f1f1ef; }
 .demo-toggle {
   position: absolute;
   top: 8px;
@@ -751,8 +753,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .demo-icon { display: flex; }
 .demo-offline { background: var(--panel); color: var(--ink-2); padding: 20px 16px; text-align: center; }
 
-.ex-thumb { flex: none; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: #fff; }
-.ex-thumb img { display: block; width: 100%; height: 100%; }
+.ex-thumb { flex: none; width: 48px; height: 48px; border-radius: 8px; overflow: hidden; background: #f1f1ef; }
+.ex-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .ex-title { flex: 1; }
 .sheet-head-flush { padding: 0; }
 .sheet-head-flush .icon-btn { margin: -6px -8px 0 0; }
@@ -1512,14 +1514,59 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
   background: linear-gradient(180deg, #2a2e33, #0c0d0f);
 }
 
-/* Ta sama sztanga 3D w sklepie: stała scena 375 × 256, zmniejszana do miejsca na podgląd */
-.bar-view { position: relative; display: block; flex: none; width: 375px; height: 256px; perspective: 620px; perspective-origin: 50% 30%; pointer-events: none; }
-.stage-bar3d { position: relative; height: 214px; border-radius: 10px; background: radial-gradient(ellipse 60% 60% at 50% 45%, rgb(255 255 255 / 7%), rgb(255 255 255 / 0) 72%), var(--floor); overflow: hidden; }
-.stage-bar3d .bar-view { position: absolute; left: 50%; top: -24px; transform: translateX(-50%) scale(0.92); transform-origin: top center; }
-.shop-preview-3d .bar-view { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.24); }
-.stage-mini3d { position: relative; width: 150px; height: 100px; }
-.stage-mini3d .bar-view { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.42); }
+/* Ta sama sztanga 3D w sklepie: wektorowa scena SVG bez artefaktów i zacięć na iPhonie */
+.bar-scene-svg { position: absolute; inset: 34px 0 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.barbell-svg { display: block; width: 100%; height: 100%; max-width: 440px; overflow: visible; }
+.bar-view-svg { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; pointer-events: none; }
+.bar-view-svg .bar-scene-svg { inset: 0; }
+.stage-bar3d { position: relative; height: 224px; border-radius: 10px; background: radial-gradient(ellipse 68% 64% at 50% 48%, rgb(255 255 255 / 7%), rgb(255 255 255 / 0) 74%), var(--floor); overflow: hidden; }
+.stage-bar3d .bar-view-svg { padding: 4px 4px 16px; }
+.stage-mini3d { position: relative; width: 184px; height: 112px; }
+.stage-mini3d .bar-view-svg { padding: 0; }
 .stage-bar3d .stage-inscription { z-index: 2; }
-.mini-load i:nth-child(4) { height: 18px; }
+
+/* Ostre wektorowe miniatury sztangi w liście sklepu */
+.shop-preview-bar { padding: 0; background: radial-gradient(ellipse 80% 80% at 50% 35%, rgb(255 255 255 / 6%), transparent 75%), var(--floor); }
+.shop-bar-svg { display: block; width: 100%; height: 100%; }
+.shop-preview-plaque { font-family: var(--font-data); font-size: 13px; letter-spacing: 0.14em; color: var(--ink); background: linear-gradient(180deg, #2b313a, #191d23); box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%), inset 0 -1px 0 rgb(0 0 0 / 50%); }
+
+/* Animacje wjazdu nowego krążka i zacisku wzdłuż osi 3D w SVG */
+.svg-plate-new { animation-name: svg-plate-in; }
+.svg-plate-hit { animation-name: svg-plate-hit; }
+.svg-plate-leaving { animation-name: plate-slot-out; }
+.svg-clamp-new { animation-name: svg-clamp-in; }
+.svg-chalk { opacity: 0; animation-name: svg-chalk-out; }
+
+@keyframes svg-plate-in {
+  0% { transform: translate(var(--tx), var(--ty)); animation-timing-function: cubic-bezier(.35, 0, .85, .7); }
+  33.3% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  38.3% { transform: translate(var(--hx), var(--hy)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  48.3%, 87.5% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  91.7% { transform: translate(var(--sx), var(--sy)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes svg-plate-hit {
+  0%, 33.3% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  38.3% { transform: translate(var(--hx), var(--hy)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  48.3%, 87.5% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  91.7% { transform: translate(var(--sx), var(--sy)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes svg-clamp-in {
+  0%, 62.5% { transform: translate(var(--tx), var(--ty)); animation-timing-function: cubic-bezier(.55, 0, .9, .5); }
+  87.5% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  91.7% { transform: translate(var(--sx), var(--sy)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes svg-chalk-out {
+  0%, 33% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  36% { opacity: 0.95; transform: translate(calc(var(--dx) * 0.15), calc(var(--dy) * 0.15)) scale(0.95); animation-timing-function: cubic-bezier(.2, .7, .4, 1); }
+  62% { opacity: 0.7; transform: translate(calc(var(--dx) * 0.8), calc(var(--dy) * 0.8)) scale(1.7); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(2.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svg-plate-leaving, .svg-chalk-puff { display: none; }
+}
+
 /* Na liście w sklepie ramki stoją w miejscu, żeby nie obciążać telefonu; ruszają się w przymierzalni i w profilu. */
 .shop-preview .flame, .shop-preview .glint { animation: none; }

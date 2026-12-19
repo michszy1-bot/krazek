@@ -3,7 +3,9 @@
 import { h, icon } from './ui.js';
 import { L, language } from './i18n.js';
 import { fmtClock } from './format.js';
-import { applyDueShields, load, saveSettings, state, subscribe } from './store.js';
+import { applyDueShields, exerciseById, load, saveSettings, state, subscribe } from './store.js';
+import { isNative, writeDocument } from './native.js';
+import { buildWidgetData, WIDGET_FILE } from './widget.js';
 import { liveFirstSteps } from './quests.js';
 import { isWorkoutOpen, resumeWorkout } from './workout.js';
 import { exerciseView, homeView, journalView, libraryView, progressView, settingsView, workoutDetailView } from './views.js';
@@ -126,7 +128,13 @@ async function start() {
 
   // Na lokalnym serwerze pamięć podręczna tylko przeszkadza, chyba że adres ma ?sw=1.
   const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-  if ('serviceWorker' in navigator && (!local || location.search.includes('sw=1'))) {
+  // W natywnej wersji pliki są już w aplikacji, więc service worker niepotrzebny. Za to widget dostaje świeże dane po każdej zmianie.
+  if (isNative()) {
+    let widgetTimer = null;
+    const saveWidget = () => writeDocument(WIDGET_FILE, JSON.stringify(buildWidgetData(state, exerciseById))).catch((error) => console.warn('Widget', error));
+    subscribe(() => { clearTimeout(widgetTimer); widgetTimer = setTimeout(saveWidget, 1500); });
+    saveWidget();
+  } else if ('serviceWorker' in navigator && (!local || location.search.includes('sw=1'))) {
     navigator.serviceWorker.register('./sw.js').catch((error) => console.warn('Tryb offline niedostępny', error));
   }
 }

@@ -21,6 +21,9 @@ import { addPastWorkout, editWorkout, repeatWorkout, resumeWorkout, startRoutine
 import { routinesSection, saveWorkoutAsRoutine } from './routine-views.js';
 import { exerciseDemo, exerciseThumb } from './demo.js';
 import * as sound from './sound.js';
+import { barbellSvg } from './barbell.js';
+import { isNative, shareDocument } from './native.js';
+import { buildWidgetData, WIDGET_FILE } from './widget.js';
 
 const DAY_LETTERS = L(['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'], ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
 
@@ -28,79 +31,29 @@ const workoutRecordsOf = (workout) => workoutRecords(workout, state.workouts, ex
 
 // --- Start ---
 
-const PLATE_EMPTY_HEIGHT = 92;
-
-/** Numer na krążku maleje razem z nim, a na bardzo wąskim się nie mieści. */
-const plateFont = (width) => (width >= 18 ? 17 : width >= 14 ? 14 : width >= 11 ? 12 : 0);
-
-const DISC_STEP = 1.5;
-
-/**
- * Bryła w 3D: stos okrągłych warstw ustawionych w poprzek gryfu. Skrajne warstwy to tarcze z piastą,
- * środkowe tworzą rant. Tak samo zbudowane są krążki, zaciski i kołnierze.
- */
-function discs(width, diameter, step = DISC_STEP) {
-  const count = Math.max(2, Math.round(width / step) + 1);
-  return Array.from({ length: count }, (_, i) => {
-    const x = (width * i) / (count - 1);
-    const face = i === 0 || i === count - 1;
-    return h(`i.bar-disc${face ? '.bar-disc-face' : ''}`, { style: `width:${diameter}px;height:${diameter}px;left:${(x - diameter / 2).toFixed(1)}px` });
-  });
-}
-
-/** Puste miejsce na krążek: przerywany okrąg w poprzek gryfu. */
-const emptyPlate = (width, extra = '') => h(`span.bar-plate.bar-plate-empty${extra}`, { style: `width:${width}px;height:${PLATE_EMPTY_HEIGHT}px` },
-  h('i.bar-disc.bar-disc-ghost', { style: `width:${PLATE_EMPTY_HEIGHT}px;height:${PLATE_EMPTY_HEIGHT}px;left:${width / 2 - PLATE_EMPTY_HEIGHT / 2}px` }));
-
-/** Rodzaj założonych krążków, np. 'gold'. Skórka siedzi na samym krążku, żeby podgląd w sklepie mógł pokazać inną. */
-const wornPlateSkin = () => wornItem(state.shop, 'plates').id.slice('plates-'.length);
-
-function barSide(side, { plates, empty }, { met, arrival, hadSlot }, { skin = wornPlateSkin(), labels = true, step = DISC_STEP } = {}) {
-  const width = plateWidth(plates.length + empty);
-  const font = labels ? plateFont(width) : 0;
-  const plate = (sets, extra = '', style = '') => {
-    const height = plateHeight(sets);
-    return h(`span.bar-plate.tier-${plateTier(sets)}.skin-${skin}${extra}`,
-      { style: `width:${width}px;height:${height}px;font-size:${font}px;--radius-3d:${height / 2}px;${style}` },
-      discs(width, height, step),
-      font > 0 && h('span.plate-label', String(sets)));
-  };
-  return h(`span.bar-side.bar-side-${side}`,
-    plates.map((sets, i) => {
-      if (!arrival) return plate(sets);
-      if (i < plates.length - 1) return plate(sets, '.arrive.bar-plate-hit');
-      return h('span.bar-slot', { style: `width:${width}px;height:${plateHeight(sets)}px` },
-        hadSlot && emptyPlate(width, '.arrive.bar-plate-leaving'),
-        plate(sets, '.arrive.bar-plate-new', `--from:${plateTravel(i, width)}px`),
-        hasChalkDust(state.shop) && h('span.chalk-puff', { 'aria-hidden': 'true' }, particles('chalk.arrive', 18, 42)));
-    }),
-    Array.from({ length: empty }, () => emptyPlate(width)),
-    met && (arrival
-      ? h('span.bar-clamp.arrive', { style: `--from:${plateTravel(plates.length + empty, width)}px` }, discs(8, 34))
-      : h('span.bar-clamp', discs(8, 34))));
-}
+const wornKind = (slot) => wornItem(state.shop, slot).id.slice(slot.length + 1);
 
 /** Sztanga 3D na pomoście, wspólna dla ekranu startowego i sklepu. */
-function barScene(load, sides, look) {
-  return h('span.bar-scene',
-    h('span.bar-platform', { 'aria-hidden': 'true' },
-      h('i.platform-wood'),
-      h('i.platform-mark.platform-mark-left'),
-      h('i.platform-mark.platform-mark-right'),
-      h('i.platform-edge')),
-    barSide('left', load, sides, look),
-    h('span.bar-collar', discs(10, 44)),
-    h('span.bar-middle'),
-    h('span.bar-collar', discs(10, 44)),
-    barSide('right', load, sides, look));
+function barScene(load, { met, arrival, hadSlot }, { bar = wornKind('bar'), plates = wornKind('plates'), clamp = wornKind('clamp'), labels = true } = {}) {
+  return h('span.bar-scene-svg', barbellSvg({
+    load,
+    bar,
+    plates,
+    clamp,
+    met,
+    arrival,
+    hadSlot,
+    labels,
+    chalk: hasChalkDust(state.shop),
+  }));
 }
 
 const MODEL_LOAD = { plates: [22, 17, 12, 6], empty: 0 };
 
-/** Sztanga do podglądu w sklepie: cztery krążki w kolorach z zawodów, z zaciskami, bez liczb. skin: np. 'gold'. */
-export function barbellModel(skin) {
-  return h('span.bar-view', { 'aria-hidden': 'true' },
-    barScene(MODEL_LOAD, { met: true, arrival: null, hadSlot: false }, { skin, labels: false, step: 2.5 }));
+/** Sztanga do podglądu w sklepie: cztery krążki w kolorach z zawodów, z zaciskami, bez liczb. */
+export function barbellModel(plates = wornKind('plates'), bar = wornKind('bar'), clamp = wornKind('clamp')) {
+  return h('span.bar-view-svg', { 'aria-hidden': 'true' },
+    barScene(MODEL_LOAD, { met: true, arrival: null, hadSlot: false }, { bar, plates, clamp, labels: false }));
 }
 
 /** Tekst podmieniany w chwili uderzenia krążka. */
@@ -1035,6 +988,7 @@ const REST_CHOICES = [30, 45, 60, 90, 120, 150, 180, 240, 300];
 async function shareFile(name, text, type, title) {
   const file = new File([text], name, { type });
   try {
+    if (isNative()) return await shareDocument(name, text, title);
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title });
     } else {
@@ -1056,6 +1010,15 @@ async function exportBackup() {
   // Ekran pod spodem pokazuje stan kopii, więc musi się przeliczyć.
   document.dispatchEvent(new CustomEvent('workout-collapsed'));
   toast(L('Kopia gotowa. Trzymaj ją poza telefonem, np. w iCloud Drive.', 'Backup ready. Keep it off your phone, e.g. in iCloud Drive.'));
+}
+
+const widgetText = () => JSON.stringify(buildWidgetData(state, exerciseById));
+
+// Stała nazwa, żeby widget zawsze czytał ten sam plik.
+async function exportWidget() {
+  if (await shareFile(WIDGET_FILE, widgetText(), 'application/json', L('Dane widgetu Formy', 'Forma widget data'))) {
+    toast(L('Zapisane. Widget odświeży się w ciągu kilku minut.', 'Saved. The widget will refresh within a few minutes.'));
+  }
 }
 
 async function exportCsv() {
@@ -1242,6 +1205,12 @@ export function settingsView() {
       h('p.settings-text', state.lastBackupAt ? L(`Ostatnia kopia: ${fmtDayMedium(state.lastBackupAt)}. Poza kopią: ${countOf(backupStatus(state.workouts, state.lastBackupAt).unsaved, 'trening', 'treningi', 'treningów')}.`, `Last backup: ${fmtDayMedium(state.lastBackupAt)}. Not backed up: ${countOf(backupStatus(state.workouts, state.lastBackupAt).unsaved, '', '', '', 'workout', 'workouts')}.`) : L('Nie masz jeszcze kopii.', 'You have no backup yet.')),
       h('button.btn.btn-primary.btn-block', { type: 'button', onclick: exportBackup }, L('Zapisz kopię', 'Save backup')),
       h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: importBackup }, L('Wczytaj kopię', 'Restore backup'))),
+    h('section.block',
+      h('h2.block-title', L('Widget', 'Widget')),
+      isNative()
+        ? h('p.settings-text', L('Dane widgetu zapisują się same po każdej zmianie. Widget w aplikacji Scriptable czyta plik forma-widget.json z folderu Pliki › Na iPhonie › Forma.', 'Widget data saves itself after every change. The Scriptable widget reads forma-widget.json from Files › On My iPhone › Forma.'))
+        : h('p.settings-text', L('Widget w aplikacji Scriptable pokazuje serię, ten tydzień i ostatnie rekordy. Po treningu zapisz dane widgetu do iCloud Drive › Scriptable i zgódź się na zastąpienie pliku.', 'The Scriptable widget shows your streak, this week and latest records. After a workout, save the widget data to iCloud Drive › Scriptable and agree to replace the file.')),
+      h('button.btn.btn-ghost.btn-block', { type: 'button', onclick: exportWidget }, L('Zapisz dane widgetu', 'Save widget data'))),
     h('section.block',
       h('h2.block-title', L('Dane', 'Data')),
       h('p.settings-text', L('Plik CSV otworzysz w Excelu albo Numbers. Służy do przeglądania, kopii zapasowej z niego nie wczytasz.', 'Open the CSV file in Excel or Numbers. It’s for viewing only: you can’t restore a backup from it.')),
