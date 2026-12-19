@@ -2,6 +2,7 @@
 // Nazwa pamięci musi być taka sama jak MEDIA_CACHE w sw.js.
 
 import { ANIMATION_BASE, ANIMATIONS } from './animations.js';
+import { movekitPosterUrl, movekitVideoUrl } from './movekit.js';
 
 const MEDIA_CACHE = 'forma-media';
 const PARALLEL = 4;
@@ -15,12 +16,25 @@ async function hasRoom() {
   return quota - usage > RESERVED_BYTES;
 }
 
-const mediaUrls = () => [...new Set(Object.values(ANIMATIONS))].map((file) => `${ANIMATION_BASE}${file}.gif`);
+function mediaUrls() {
+  const urls = new Set();
+  for (const [id, gifId] of Object.entries(ANIMATIONS)) {
+    const video = movekitVideoUrl(id);
+    const poster = movekitPosterUrl(id);
+    if (video && poster) {
+      urls.add(poster);
+      urls.add(video);
+    } else if (gifId) {
+      urls.add(`${ANIMATION_BASE}${gifId}.gif`);
+    }
+  }
+  return [...urls];
+}
 
 let running = null;
 let progressListener = null;
 
-/** Ile animacji jest już w pamięci telefonu. Zwraca null, gdy przeglądarka tego nie obsługuje. */
+/** Ile plików animacji jest już w pamięci telefonu. Zwraca null, gdy przeglądarka tego nie obsługuje. */
 export async function mediaStatus() {
   if (!('caches' in window)) return null;
   const cache = await caches.open(MEDIA_CACHE);
@@ -45,7 +59,7 @@ async function download() {
         break;
       }
       try {
-        // Serwer nie zezwala na odczyt między domenami, więc odpowiedź jest nieprzezroczysta. Obrazkom to nie przeszkadza.
+        // Serwer może nie zezwalać na odczyt CORS, więc odpowiedź no-cors nadal poprawnie odtwarza się w <img>/<video>.
         const response = await fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
         await cache.put(url, response);
         done += 1;
