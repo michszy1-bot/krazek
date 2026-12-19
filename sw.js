@@ -1,7 +1,7 @@
 // Tryb offline: wszystkie pliki aplikacji są w pamięci telefonu.
 // Przy każdej zmianie plików podnieś VERSION, żeby telefon pobrał nową wersję.
 
-const VERSION = 'krazek-v53';
+const VERSION = 'krazek-v54';
 
 // Animacje mają osobną pamięć, która przetrwa aktualizacje aplikacji. Nazwa jak w js/media.js.
 const MEDIA_CACHE = 'forma-media';
@@ -85,7 +85,9 @@ async function mediaResponse(event) {
   const cached = await cache.match(event.request.url);
   if (cached) return cached;
   const response = await fetch(event.request);
-  event.waitUntil(saveMedia(cache, event.request.url, response.clone()));
+  if (response.type === 'opaque' || response.status === 200) {
+    event.waitUntil(saveMedia(cache, event.request.url, response.clone()));
+  }
   return response;
 }
 
@@ -103,6 +105,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (MEDIA_HOSTS.has(url.hostname)) {
+    // iOS Safari (WebKit) przerywa odtwarzanie <video>, gdy Service Worker przechwytuje żądania Range (206).
+    // Pliki MP4 idą prosto przez natywny odtwarzacz przeglądarki; SW keszuje obrazy (poster WebP i GIF).
+    if (request.headers.has('range') || request.destination === 'video' || url.pathname.endsWith('.mp4')) return;
     event.respondWith(mediaResponse(event));
     return;
   }

@@ -59,8 +59,12 @@ async function download() {
         break;
       }
       try {
-        // Serwer może nie zezwalać na odczyt CORS, więc odpowiedź no-cors nadal poprawnie odtwarza się w <img>/<video>.
-        const response = await fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
+        // Dla wideo MP4 (MoveKit wysyła CORS *) zapisujemy czytelną odpowiedź, żeby iOS mógł odtwarzać ją offline jako Blob.
+        const isVideo = url.endsWith('.mp4');
+        const response = isVideo
+          ? await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' })
+          : await fetch(url, { mode: 'no-cors', referrerPolicy: 'no-referrer' });
+        if (isVideo && !response.ok) throw new Error(`HTTP ${response.status}`);
         await cache.put(url, response);
         done += 1;
       } catch {

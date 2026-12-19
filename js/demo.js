@@ -79,7 +79,6 @@ export function exerciseDemo(exercise) {
   if (videoSrc) {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const video = h('video.demo-video', {
-      src: videoSrc,
       poster: movekitPosterUrl(exercise.id),
       loop: true,
       muted: true,
@@ -88,10 +87,15 @@ export function exerciseDemo(exercise) {
       preload: 'auto',
       'aria-label': L(`Animacja: ${exercise.name}`, `Animation: ${exercise.name}`),
     });
-    // iOS Safari wymaga jawnego atrybutu playsinline i muted przed startem.
-    video.setAttribute('playsinline', '');
-    video.setAttribute('muted', '');
+    // iOS Safari wymaga jawnych atrybutów playsinline i muted PRZED przypisaniem src.
+    video.defaultMuted = true;
     video.muted = true;
+    video.playsInline = true;
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.setAttribute('muted', '');
+    if (!reducedMotion) video.setAttribute('autoplay', '');
+    video.src = videoSrc;
 
     let paused = Boolean(reducedMotion);
     const syncButton = () => {
@@ -101,12 +105,21 @@ export function exerciseDemo(exercise) {
       toggle.setAttribute('aria-label', label);
       toggle.title = label;
     };
+    const tryPlay = () => {
+      if (paused || !video.isConnected) return;
+      const attempt = video.play();
+      if (attempt?.catch) attempt.catch(() => { paused = true; syncButton(); });
+    };
     const setPaused = (value) => {
       paused = value;
       if (paused) video.pause();
-      else video.play().catch(() => { paused = true; syncButton(); });
+      else tryPlay();
       syncButton();
     };
+
+    video.addEventListener('play', () => { paused = false; syncButton(); });
+    video.addEventListener('pause', () => { if (!video.ended) { paused = true; syncButton(); } });
+    video.addEventListener('loadeddata', () => { if (!reducedMotion && !paused) tryPlay(); }, { once: true });
 
     const toggle = h('button.demo-toggle', { type: 'button', onclick: () => setPaused(!paused) }, pauseIcon, playIcon);
     syncButton();
@@ -114,7 +127,16 @@ export function exerciseDemo(exercise) {
     const stage = h('div.demo-stage', video, toggle);
     const root = h('figure.demo', stage);
 
-    video.addEventListener('error', () => {
+    let triedOfflineCache = false;
+    let blobUrl = null;
+    const revokeBlob = () => {
+      if (!blobUrl) return;
+      URL.revokeObjectURL(blobUrl);
+      blobUrl = null;
+    };
+
+    const showFallback = () => {
+      revokeBlob();
       const fallback = demoGifUrl(exercise.id);
       if (fallback) {
         const img = h('img.demo-image', { src: fallback, alt: L(`Animacja: ${exercise.name}`, `Animation: ${exercise.name}`), referrerPolicy: 'no-referrer' });
@@ -123,11 +145,30 @@ export function exerciseDemo(exercise) {
       } else {
         root.replaceChildren(offlineNotice());
       }
-    }, { once: true });
+    };
 
-    if (!reducedMotion) {
-      video.play().catch(() => { paused = true; syncButton(); });
-    }
+    video.addEventListener('error', async () => {
+      // Offline lub błąd sieci: spróbuj odtworzyć plik MP4 pobrany wcześniej do cache 'forma-media'.
+      if (!triedOfflineCache && 'caches' in window) {
+        triedOfflineCache = true;
+        try {
+          const cache = await caches.open('forma-media');
+          const cached = await cache.match(videoSrc);
+          if (cached && cached.ok && cached.type !== 'opaque') {
+            blobUrl = URL.createObjectURL(await cached.blob());
+            video.src = blobUrl;
+            video.load();
+            if (!reducedMotion) tryPlay();
+            return;
+          }
+        } catch {
+          // Przejdź do fallbacku poniżej.
+        }
+      }
+      showFallback();
+    });
+
+    if (!reducedMotion) requestAnimationFrame(tryPlay);
     return root;
   }
 
