@@ -1,11 +1,11 @@
 // Tryb offline: wszystkie pliki aplikacji są w pamięci telefonu.
 // Przy każdej zmianie plików podnieś VERSION, żeby telefon pobrał nową wersję.
 
-const VERSION = 'krazek-v52';
+const VERSION = 'krazek-v53';
 
 // Animacje mają osobną pamięć, która przetrwa aktualizacje aplikacji. Nazwa jak w js/media.js.
 const MEDIA_CACHE = 'forma-media';
-const MEDIA_HOST = 'static.exercisedb.dev';
+const MEDIA_HOSTS = new Set(['previews.movekit.com', 'static.exercisedb.dev']);
 // Animacje nie zajmują ostatnich 300 MB, bo to samo miejsce dzielą treningi. Tak samo w js/media.js.
 const RESERVED_BYTES = 300 * 1024 * 1024;
 
@@ -20,6 +20,7 @@ const FILES = [
   './js/app.js',
   './js/backup.js',
   './js/badges.js',
+  './js/barbell.js',
   './js/body.js',
   './js/chart.js',
   './js/csv.js',
@@ -34,6 +35,7 @@ const FILES = [
   './js/level.js',
   './js/level-views.js',
   './js/media.js',
+  './js/movekit.js',
   './js/muscle-map.js',
   './js/native.js',
   './js/muscle-shapes.js',
@@ -57,6 +59,7 @@ const FILES = [
   './js/views.js',
   './js/widget.js',
   './js/workout.js',
+  './icons/icon.svg',
   './icons/icon-180.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -99,7 +102,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.hostname === MEDIA_HOST) {
+  if (MEDIA_HOSTS.has(url.hostname)) {
     event.respondWith(mediaResponse(event));
     return;
   }

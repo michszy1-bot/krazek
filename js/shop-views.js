@@ -9,6 +9,7 @@ import { applyDueShields, exerciseById, saveShop, state } from './store.js';
 import { buyItem, cleanInscription, INSCRIPTION_MAX, itemById, ownsItem, rarityOf, SHOP_ITEMS, SHOP_SECTIONS, SHOP_TABS, shownInscription, spendable, wearItem, wornItem } from './shop.js';
 import { confetti, fireworks, framedBadge, rankUpBadge } from './effects.js';
 import { barbellModel } from './views.js';
+import { shopBarPreviewSvg } from './barbell.js';
 
 const fmtXp = (xp) => `${fmtNum(xp)} XP`;
 
@@ -72,8 +73,10 @@ function topRankId() {
 
 /** Sztanga 3D z pomostem w wybranym wyglądzie. pick(slot) zwraca przedmiot dla gryfu, krążków i zacisków. */
 function barbell(pick) {
+  const bar = pick('bar').id.slice('bar-'.length);
   const plates = pick('plates').id.slice('plates-'.length);
-  return [`look-${pick('bar').id}.look-${pick('clamp').id}`, barbellModel(plates)];
+  const clamp = pick('clamp').id.slice('clamp-'.length);
+  return [`look-bar-${bar}.look-clamp-${clamp}`, barbellModel(plates, bar, clamp)];
 }
 
 function preview(item) {
@@ -82,7 +85,7 @@ function preview(item) {
     case 'theme':
     case 'accent': return h(`span.shop-preview.shop-swatch-${item.id}`);
     case 'title': return h('span.shop-preview', icon('person', 26));
-    case 'inscription': return h('span.shop-preview.shop-preview-text', 'Abc');
+    case 'inscription': return h('span.shop-preview.shop-preview-text.shop-preview-plaque', 'FORMA');
     case 'frame': return h('span.shop-preview.shop-preview-badge', framedBadge('gold', kindOf(item) === 'none' ? null : kindOf(item), 46));
     case 'rankup': return h('span.shop-preview.shop-preview-badge', item.price ? h('span.rankup-still', rankUpBadge('gold', kindOf(item), 38)) : rankUpBadge('gold', null, 38));
     case 'finish':
@@ -94,11 +97,14 @@ function preview(item) {
       if (item.id === 'dust-chalk') return h('span.shop-preview', h('span.preview-burst', particles('chalk', 12, 20)));
       if (item.id === 'spark-on') return h('span.shop-preview', h('span.preview-burst', particles('spark', 12, 20)));
       return h('span.shop-preview.shop-preview-text', L("Brak", "None"));
-    default:
-      // Na liście lekki, płaski podgląd: kilkanaście sztang 3D naraz zacinało iPhone'a. 3D zostaje w przymierzalni.
-      return h(`span.shop-preview.${['bar', 'plates', 'clamp'].map((slot) => `look-${(item.slot === slot ? item : wornItem(state.shop, slot)).id}`).join('.')}`,
-        h('span.mini-bar'),
-        h('span.mini-load', ['red', 'blue', 'yellow', 'green'].map((tier) => h(`i.tier-${tier}`)), h('b')));
+    default: {
+      const worn = {
+        bar: wornItem(state.shop, 'bar').id.slice('bar-'.length),
+        plates: wornItem(state.shop, 'plates').id.slice('plates-'.length),
+        clamp: wornItem(state.shop, 'clamp').id.slice('clamp-'.length),
+      };
+      return h('span.shop-preview.shop-preview-bar', shopBarPreviewSvg(item.slot, item.id, worn));
+    }
   }
 }
 
